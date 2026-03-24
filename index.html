@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FF Extension Expense Tracker</title>
+    <style>
+        :root { --primary: #2c3e50; --secondary: #27ae60; --danger: #e74c3c; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; margin: 20px; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: var(--primary); border-bottom: 2px solid var(--secondary); padding-bottom: 10px; }
+        .form-group { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; margin-bottom: 20px; align-items: end; }
+        input, select { padding: 10px; border: 1px solid #ddd; border-radius: 4px; width: 100%; }
+        button { padding: 10px 20px; background: var(--secondary); color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #219150; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { background: var(--primary); color: white; padding: 12px; text-align: left; }
+        td { padding: 10px; border-bottom: 1px solid #eee; }
+        .summary { display: flex; justify-content: space-between; margin-top: 20px; font-weight: bold; font-size: 1.1em; background: #eee; padding: 15px; border-radius: 5px; }
+        .negative { color: var(--danger); }
+        .positive { color: var(--secondary); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>First Floor Extension Expenses / पहिल्या मजल्याचे बांधकाम खर्च</h2>
+    
+    <div class="form-group">
+        <div>
+            <label>Date / तारीख</label>
+            <input type="date" id="date">
+        </div>
+        <div>
+            <label>Item / तपशील</label>
+            <select id="itemSelect" onchange="checkOther(this)">
+                <option value="">Select Item...</option>
+                <option value="Gomtesh steel">Gomtesh steel</option>
+                <option value="Deepak centring">Deepak centring</option>
+                <option value="Mohanish dept work">Mohanish dept work</option>
+                <option value="Prashant Mahadik">Prashant Mahadik</option>
+                <option value="Siddhappa mason">Siddhappa mason</option>
+                <option value="Plumbing material">Plumbing material</option>
+                <option value="Arbaz fabricator">Arbaz fabricator</option>
+                <option value="Cash from Sudhir">Cash from Sudhir (Credit)</option>
+                <option value="Other">Other (New Entry...)</option>
+            </select>
+            <input type="text" id="otherItem" placeholder="Type new item..." style="display:none; margin-top:5px;">
+        </div>
+        <div>
+            <label>Amount / रक्कम</label>
+            <input type="number" id="amount" placeholder="0.00">
+            <select id="type" style="margin-top:5px;">
+                <option value="debit">Debit (Expense)</option>
+                <option value="credit">Credit (Income)</option>
+            </select>
+        </div>
+        <button onclick="addEntry()">Add Entry</button>
+    </div>
+
+    <table id="expenseTable">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Item Description</th>
+                <th>Debit (₹)</th>
+                <th>Credit (₹)</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            </tbody>
+    </table>
+
+    <div class="summary">
+        <div>Total Debit: ₹<span id="totalDebit">0</span></div>
+        <div>Total Credit: ₹<span id="totalCredit">0</span></div>
+        <div>Balance: <span id="balance">0</span></div>
+    </div>
+</div>
+
+<script>
+    let entries = [];
+
+    function checkOther(select) {
+        const otherInput = document.getElementById('otherItem');
+        otherInput.style.display = (select.value === 'Other') ? 'block' : 'none';
+    }
+
+    function addEntry() {
+        const date = document.getElementById('date').value;
+        const selectValue = document.getElementById('itemSelect').value;
+        const otherValue = document.getElementById('otherItem').value;
+        const item = selectValue === 'Other' ? otherValue : selectValue;
+        const amount = parseFloat(document.getElementById('amount').value) || 0;
+        const type = document.getElementById('type').value;
+
+        if (!date || !item || amount <= 0) {
+            alert("Please fill all fields properly.");
+            return;
+        }
+
+        const entry = { date, item, debit: type === 'debit' ? amount : 0, credit: type === 'credit' ? amount : 0 };
+        entries.push(entry);
+        updateTable();
+        
+        // Reset form
+        document.getElementById('amount').value = '';
+        document.getElementById('otherItem').value = '';
+    }
+
+    function updateTable() {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+        let tDebit = 0, tCredit = 0;
+
+        entries.sort((a,b) => new Date(a.date) - new Date(b.date)).forEach(e => {
+            tDebit += e.debit;
+            tCredit += e.credit;
+            tbody.innerHTML += `<tr>
+                <td>${e.date}</td>
+                <td>${e.item}</td>
+                <td class="negative">${e.debit > 0 ? e.debit.toLocaleString() : '-'}</td>
+                <td class="positive">${e.credit > 0 ? e.credit.toLocaleString() : '-'}</td>
+            </tr>`;
+        });
+
+        const bal = tCredit - tDebit;
+        document.getElementById('totalDebit').innerText = tDebit.toLocaleString();
+        document.getElementById('totalCredit').innerText = tCredit.toLocaleString();
+        document.getElementById('balance').innerText = bal.toLocaleString();
+        document.getElementById('balance').className = bal >= 0 ? 'positive' : 'negative';
+    }
+</script>
+</body>
+</html>
